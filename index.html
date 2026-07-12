@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vesper AI | Premium Companion</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✦</text></svg>">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Open-Source Facial Recognition (face-api.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #030303;
+            color: #ffffff;
+            overflow-x: hidden;
+            cursor: none;
+        }
+        h1, h2, h3, .brand-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        
+        #custom-cursor {
+            position: fixed; top: 0; left: 0; width: 20px; height: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 50%;
+            transform: translate(-50%, -50%); pointer-events: none; z-index: 9999;
+            transition: width 0.2s, height 0.2s, background-color 0.2s; mix-blend-mode: difference;
+        }
+        #custom-cursor-follower {
+            position: fixed; top: 0; left: 0; width: 40px; height: 40px;
+            background: radial-gradient(circle, rgba(79, 172, 254, 0.2) 0%, rgba(0, 0, 0, 0) 70%);
+            border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none;
+            z-index: 9998; transition: all 0.1s ease-out;
+        }
+
+        .glass {
+            background: rgba(10, 10, 12, 0.4); backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+        .reveal { opacity: 0; transform: translateY(40px); transition: all 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        .video-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, rgba(3,3,3,0.2) 0%, rgba(3,3,3,1) 80%); z-index: -1;
+        }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #030303; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        
+        @keyframes snapshotFlash {
+            0% { box-shadow: 0 0 0px rgba(79, 172, 254, 0); }
+            50% { box-shadow: 0 0 30px rgba(79, 172, 254, 1); border-color: rgba(79, 172, 254, 1); }
+            100% { box-shadow: 0 0 0px rgba(79, 172, 254, 0); border-color: rgba(255, 255, 255, 0.2); }
+        }
+        .flash-capture { animation: snapshotFlash 0.5s ease-out; }
+    </style>
+</head>
+<body class="antialiased selection:bg-blue-500/30">
+
+    <div id="custom-cursor"></div>
+    <div id="custom-cursor-follower"></div>
+
+    <div class="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/30 rounded-full blur-[120px] mix-blend-screen pointer-events-none z-[-1] animate-pulse"></div>
+    <div class="fixed bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/30 rounded-full blur-[120px] mix-blend-screen pointer-events-none z-[-1]" style="animation: pulse 4s infinite alternate;"></div>
+    <div class="video-overlay"></div>
+
+    <div id="privacy-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-[100] flex items-center justify-center transition-opacity duration-500">
+        <div class="glass p-10 rounded-2xl max-w-lg w-full mx-4 border border-white/10 relative overflow-hidden text-center transform scale-95 transition-transform duration-500" id="privacy-box">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-gray-700 to-gray-300"></div>
+            <div class="text-3xl font-bold mb-6 tracking-widest text-white brand-font drop-shadow-[0_0_15px_rgba(255,255,255,0.4)]">VESPER<span class="text-blue-500 ml-1">AI</span></div>
+            <h2 class="text-3xl font-bold mb-2 brand-font">Global Access Terms</h2>
+            <p class="text-sm text-gray-400 mb-6">Before you shape the shadow, review our rules.</p>
+            
+            <div class="text-left text-sm text-gray-300 space-y-4 mb-8 bg-black/40 p-4 rounded-lg border border-white/5 h-48 overflow-y-auto custom-scrollbar">
+                <p><i class="fa-solid fa-lock text-gray-500 w-5"></i> <strong>Absolute Privacy:</strong> Your data remains strictly on your personal device. We cannot see it.</p>
+                <p><i class="fa-solid fa-shield-halved text-gray-500 w-5"></i> <strong>Conduct Rule:</strong> Malicious behavior is strictly prohibited.</p>
+                <p><i class="fa-solid fa-eye text-gray-500 w-5"></i> <strong>Facial Recognition:</strong> Vesper utilizes local visual frames to understand your emotions.</p>
+            </div>
+            
+            <button onclick="acceptTerms()" class="interactive-btn w-full bg-white text-black font-bold py-4 rounded-lg hover:bg-gray-200 transition-all tracking-widest text-sm uppercase shadow-[0_0_20px_rgba(255,255,255,0.3)]">
+                I Agree. Enter Vesper.
+            </button>
+        </div>
+    </div>
+
+    <!-- Hidden Creator Vault -->
+    <div id="admin-modal" class="fixed inset-0 bg-black/95 backdrop-blur-xl z-[200] hidden flex items-center justify-center opacity-0 transition-opacity duration-300">
+        <div class="glass p-8 rounded-2xl max-w-sm w-full mx-4 border border-blue-500/30 text-center">
+            <i class="fa-solid fa-user-secret text-4xl text-blue-500 mb-4"></i>
+            <h2 class="text-2xl font-bold mb-6 brand-font text-white">Creator Vault</h2>
+            <input type="password" id="admin-pass" placeholder="Enter Passkey" class="w-full bg-black/50 border border-white/10 rounded-lg p-3 text-white mb-6 text-center focus:outline-none focus:border-blue-500 font-mono">
+            <div class="flex gap-4">
+                <button onclick="closeAdmin()" class="interactive-btn flex-1 glass py-3 rounded-lg text-gray-400 hover:text-white">Cancel</button>
+                <button onclick="verifyAdmin()" class="interactive-btn flex-1 bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-500 font-bold">Access</button>
+            </div>
+            <p id="admin-error" class="text-red-500 text-xs mt-4 hidden">Invalid credentials.</p>
+        </div>
+    </div>
+
+    <nav class="fixed w-full top-0 z-50 glass border-b-0 border-white/5 py-4 px-6 transition-all duration-300">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4 cursor-pointer group" onclick="triggerEasterEgg()">
+                <span class="brand-font font-bold text-xl md:text-2xl tracking-widest text-white group-hover:scale-105 transition-transform drop-shadow-[0_0_10px_rgba(255,255,255,0.4)]">VESPER<span class="text-blue-500 ml-1">AI</span></span>
+            </div>
+            
+            <div class="hidden md:flex gap-8 text-xs font-semibold tracking-widest text-gray-400 uppercase">
+                <a href="#hub" class="hover:text-white transition-colors interactive-btn">The Hub</a>
+                <a href="#forge" class="hover:text-white transition-colors interactive-btn">Character Forge</a>
+                <a href="#vault" class="hover:text-white transition-colors interactive-btn">Data Vault</a>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <div id="creator-badge" class="hidden px-3 py-1 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30 uppercase">
+                    Creator Mode
+                </div>
+                <button id="status-btn" onclick="toggleStatus()" class="interactive-btn px-4 py-1.5 rounded-full text-[10px] font-bold bg-gray-500/20 text-gray-300 border border-gray-500/30 flex items-center gap-2 uppercase transition-all duration-300">
+                    <span id="status-dot" class="w-2 h-2 rounded-full bg-gray-400"></span> 
+                    <span id="status-text">Idle</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="relative z-10 w-full pt-32">
+        
+        <!-- Secret Creator Dashboard -->
+        <section id="creator-dashboard" class="hidden px-6 max-w-7xl mx-auto mb-12 reveal active">
+            <div class="glass p-8 rounded-3xl border border-blue-500/30 bg-blue-900/10 shadow-[0_0_30px_rgba(59,130,246,0.15)]">
+                <div class="flex justify-between items-center mb-8 border-b border-white/10 pb-4">
+                    <div>
+                        <h2 class="text-3xl font-bold brand-font text-white flex items-center gap-3">
+                            <i class="fa-solid fa-eye text-blue-500"></i> Creator's Eye
+                        </h2>
+                        <p class="text-xs text-blue-400 uppercase tracking-widest mt-1">Global Overseer Active</p>
+                    </div>
+                    <button onclick="document.getElementById('creator-dashboard').classList.add('hidden'); document.getElementById('creator-badge').classList.add('hidden');" class="interactive-btn w-10 h-10 rounded-full glass flex items-center justify-center text-gray-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-black/60 p-6 rounded-2xl border border-white/5 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-green-500/50"></div>
+                        <div class="text-xs text-gray-500 uppercase tracking-widest mb-2 flex justify-between">Live Shadows <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span></div>
+                        <div id="creator-live-users" class="text-4xl font-bold text-white brand-font">—</div>
+                        <div class="text-[10px] text-gray-500 mt-1 uppercase tracking-widest">Global visitors</div>
+                    </div>
+                    <div class="bg-black/60 p-6 rounded-2xl border border-white/5 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-blue-500/50"></div>
+                        <div class="text-xs text-gray-500 uppercase tracking-widest mb-2 flex justify-between">Global Interactions <i class="fa-solid fa-bolt text-gray-600"></i></div>
+                        <div id="creator-api-usage" class="text-4xl font-bold text-white brand-font">—</div>
+                        <div class="text-[10px] text-gray-500 mt-1 uppercase tracking-widest">Live from Firestore</div>
+                    </div>
+                    <div class="bg-black/60 p-6 rounded-2xl border border-white/5 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-purple-500/50"></div>
+                        <div class="text-xs text-gray-500 uppercase tracking-widest mb-2 flex justify-between">Daily New Users <i class="fa-solid fa-user-plus text-gray-600"></i></div>
+                        <div id="creator-daily-users" class="text-4xl font-bold text-purple-400 brand-font">0</div>
+                        <div class="text-[10px] text-gray-500 mt-1 uppercase tracking-widest">First-time this device (24h)</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                    <div class="bg-black/60 p-6 rounded-2xl border border-white/5 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-cyan-500/50"></div>
+                        <div class="text-xs text-gray-500 uppercase tracking-widest mb-2 flex justify-between">Vault Open Duration <i class="fa-solid fa-clock text-gray-600"></i></div>
+                        <div id="creator-uptime" class="text-3xl font-bold text-cyan-300 brand-font">00:00:00</div>
+                        <div class="text-[10px] text-gray-500 mt-1 uppercase tracking-widest">Time this admin panel has been unlocked</div>
+                    </div>
+                    <div class="bg-black/60 p-6 rounded-2xl border border-white/5 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-pink-500/50"></div>
+                        <div class="text-xs text-gray-500 uppercase tracking-widest mb-2 flex justify-between">Average User Duration <i class="fa-solid fa-user-clock text-gray-600"></i></div>
+                        <div id="creator-session" class="text-3xl font-bold text-pink-300 brand-font">--:--:--</div>
+                        <div class="text-[10px] text-gray-500 mt-1 uppercase tracking-widest">Avg session length across all visitors</div>
+                    </div>
+                </div>
+
+                <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-black/60 p-6 rounded-2xl border border-white/5">
+                        <div class="text-xs text-gray-500 uppercase tracking-widest mb-4 flex justify-between items-center">
+                            Global User Reports
+                            <i class="fa-solid fa-flag text-blue-400"></i>
+                        </div>
+                        <div id="creator-reports" class="space-y-3 h-40 overflow-y-auto text-sm pr-2 custom-scrollbar">
+                            <div class="text-gray-500 italic text-center mt-4">No reports submitted yet.</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-black/60 p-6 rounded-2xl border border-white/5">
+                        <div class="text-xs text-gray-500 uppercase tracking-widest mb-4 flex justify-between items-center">
+                            My Activity Log
+                            <i class="fa-solid fa-satellite-dish text-blue-400 animate-pulse"></i>
+                        </div>
+                        <div id="creator-activity" class="space-y-2 h-40 overflow-y-auto text-xs pr-2 custom-scrollbar font-mono">
+                            <div class="text-gray-500 italic text-center mt-4">Awaiting user activity...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="hub" class="min-h-screen flex flex-col items-center justify-center px-6 max-w-7xl mx-auto pb-24 reveal">
+            <div class="text-center mb-12">
+                <h1 class="text-5xl md:text-7xl font-bold mb-4 brand-font tracking-tighter">A quiet room. <br><span class="text-gray-600">A voice in the dark.</span></h1>
+                <p class="text-gray-400 max-w-2xl mx-auto text-sm md:text-base">Step 1: Speak to Vesper. Voice Activity Detection (VAD) and Facial Recognition active.</p>
+            </div>
+
+            <div class="w-full grid grid-cols-1 lg:grid-cols-3 gap-6 h-[600px]">
+                <!-- Video Call UI -->
+                <div class="col-span-1 lg:col-span-2 glass rounded-3xl relative overflow-hidden p-8 flex flex-col justify-end group border-blue-500/20 shadow-[0_0_40px_rgba(59,130,246,0.1)]">
+                    <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                        <div class="absolute top-1/4 left-1/4 w-32 h-32 bg-blue-500/30 rounded-full blur-3xl animate-pulse"></div>
+                        <div class="absolute bottom-1/4 right-1/4 w-40 h-40 bg-purple-500/30 rounded-full blur-3xl" style="animation: pulse 3s infinite alternate;"></div>
+                    </div>
+                    
+                    <img id="hub-avatar" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop" alt="AI Avatar" class="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-1000 mix-blend-screen">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/60 to-transparent"></div>
+                    
+                    <div class="relative z-10 pointer-events-none">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="px-2 py-0.5 rounded text-[10px] uppercase tracking-wider bg-white/10 text-white backdrop-blur-md border border-white/20">Live Interface</span>
+                            <span id="vision-indicator" class="hidden px-2 py-0.5 rounded text-[10px] uppercase tracking-wider bg-blue-500/20 text-blue-300 backdrop-blur-md border border-blue-500/30 animate-pulse"><i class="fa-solid fa-eye"></i> Vision Active</span>
+                        </div>
+                        <h3 class="text-5xl font-bold text-white brand-font mb-1" id="display-name">Vesper</h3>
+                        <p class="text-sm text-gray-400 flex items-center gap-2">
+                            <i class="fa-solid fa-wave-square text-gray-500"></i> <span id="hub-status-text">Awaiting audio/video input...</span>
+                        </p>
+                    </div>
+
+                    <!-- User Webcam PiP -->
+                    <video id="user-video-feed" class="absolute top-8 right-8 w-32 h-44 bg-black/80 rounded-2xl object-cover border border-white/20 hidden shadow-[0_0_20px_rgba(0,0,0,0.5)] z-40 transform transition-transform hover:scale-105" autoplay muted playsinline></video>
+                    <canvas id="vision-canvas" class="hidden"></canvas>
+
+                    <!-- Hardware Controls -->
+                    <div class="absolute bottom-8 right-8 flex gap-4 z-50">
+                        <button id="btn-mic" onclick="toggleMic()" class="interactive-btn w-14 h-14 rounded-full glass hover:bg-white/10 flex items-center justify-center transition-all shadow-lg text-xl" title="Toggle Hands-Free Voice">
+                            <i id="icon-mic" class="fa-solid fa-microphone text-gray-300"></i>
+                        </button>
+                        <button id="btn-vid" onclick="toggleVid()" class="interactive-btn w-14 h-14 rounded-full glass hover:bg-white/10 flex items-center justify-center transition-all shadow-lg text-xl" title="Toggle Webcam & Vision">
+                            <i id="icon-vid" class="fa-solid fa-video text-gray-300"></i>
+                        </button>
+                        <button onclick="endCall()" class="interactive-btn w-14 h-14 rounded-full bg-white/10 hover:bg-red-600/80 border border-white/5 flex items-center justify-center transition-all text-xl" title="End Call & Hardware">
+                            <i class="fa-solid fa-phone-slash text-white"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Text Chat -->
+                <div class="glass rounded-3xl flex flex-col border border-white/5 relative overflow-hidden">
+                    <div class="p-5 border-b border-white/5 bg-white/5 flex justify-between items-center">
+                        <span class="text-xs font-semibold tracking-widest text-gray-400 uppercase">Local Memory Log</span>
+                        <i class="fa-solid fa-shield-halved text-gray-600 text-sm"></i>
+                    </div>
+                    <div id="chat-container-hub" class="flex-grow p-6 overflow-y-auto flex flex-col gap-6 text-sm custom-scrollbar">
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[10px] text-gray-500 uppercase tracking-widest">System</span>
+                            <p class="text-gray-300 bg-white/5 p-3 rounded-lg border border-white/5 self-start">Local storage initialized. Turn on your microphone to begin hands-free conversation.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 border-t border-white/5 bg-[#030303]">
+                        <div class="relative">
+                            <input type="text" id="chat-input-hub" placeholder="Share your thoughts..." class="w-full bg-white/5 border border-white/10 rounded-xl py-4 pl-4 pr-12 text-white focus:outline-none focus:border-gray-400 transition-colors text-sm">
+                            <button id="send-btn-hub" class="interactive-btn absolute right-2 top-2 w-10 h-10 rounded-lg glass flex items-center justify-center hover:bg-white/20"><i class="fa-solid fa-paper-plane text-xs"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="forge" class="min-h-screen flex flex-col items-center justify-center px-6 max-w-5xl mx-auto pb-24 reveal">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl md:text-5xl font-bold mb-4 brand-font">Shape the shadow.</h2>
+                <p class="text-gray-400 max-w-xl mx-auto text-sm">Step 2: Mold the AI to fit your needs. You can name it, give it a face, and define its personality.</p>
+            </div>
+
+            <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Image Upload -->
+                <div onclick="document.getElementById('aura-upload').click()" class="glass p-10 rounded-3xl border border-white/5 flex flex-col items-center justify-center h-96 border-dashed hover:border-blue-500 transition-colors cursor-pointer group relative overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <img id="aura-preview" src="" class="absolute inset-0 w-full h-full object-cover hidden opacity-60 mix-blend-screen transition-all duration-500" alt="Custom Aura">
+                    <div id="aura-text" class="flex flex-col items-center group-hover:scale-105 transition-transform z-10">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-600/80 to-purple-600/80 flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(59,130,246,0.4)] border border-white/20 backdrop-blur-md">
+                            <i class="fa-solid fa-image text-2xl text-white"></i>
+                        </div>
+                        <p class="font-bold text-white tracking-wide text-lg drop-shadow-md">Upload Custom Aura</p>
+                        <p class="text-xs text-gray-400 mt-2 text-center max-w-[200px]">Click to add an image to mold the character's physical presence.</p>
+                    </div>
+                    <input type="file" id="aura-upload" class="hidden" accept="image/*" onchange="handleAuraUpload(event)">
+                </div>
+                
+                <!-- Personality Sliders -->
+                <div class="glass p-10 rounded-3xl border border-white/5 flex flex-col justify-between">
+                    <div class="space-y-8">
+                        <div>
+                            <label class="block text-xs font-semibold tracking-widest text-gray-400 mb-3 uppercase">AI Name</label>
+                            <input type="text" id="ai-name-input" value="Vesper" class="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-white font-medium focus:outline-none focus:border-blue-500 transition-colors" onkeyup="updateName()">
+                        </div>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <label class="text-xs font-semibold text-gray-300 uppercase tracking-wider">Empathy</label>
+                                    <span class="text-xs text-gray-500">How deeply it listens</span>
+                                </div>
+                                <input type="range" id="empathy-slider" min="1" max="100" value="90" class="w-full h-1 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <label class="text-xs font-semibold text-gray-300 uppercase tracking-wider">Advice Style</label>
+                                    <span class="text-xs text-gray-500">Gentle vs Direct</span>
+                                </div>
+                                <input type="range" id="advice-slider" min="1" max="100" value="30" class="w-full h-1 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4 pt-2">
+                                <div>
+                                    <label class="block text-[10px] font-semibold text-gray-400 mb-2 uppercase tracking-widest">Voice Identity</label>
+                                    <select id="voice-identity" class="w-full bg-white/5 border border-white/10 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 appearance-none">
+                                        <option value="female">Female</option>
+                                        <option value="male">Male</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-semibold text-gray-400 mb-2 uppercase tracking-widest">Tone</label>
+                                    <select id="voice-tone" class="w-full bg-white/5 border border-white/10 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 appearance-none">
+                                        <option value="calm">Calm</option>
+                                        <option value="energetic">Energetic</option>
+                                        <option value="professional">Professional</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="vault" class="min-h-screen flex flex-col items-center justify-center px-6 max-w-4xl mx-auto pb-32 reveal">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl md:text-5xl font-bold mb-4 brand-font">The Data Vault.</h2>
+                <p class="text-gray-400 max-w-xl mx-auto text-sm">Step 3: Securely manage your API keys and performance settings.</p>
+            </div>
+
+            <div class="w-full glass p-10 rounded-3xl border border-blue-500/20 mb-8 relative overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)]">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500"></div>
+                <h3 class="text-xl font-bold mb-2 text-white">System Connections <span class="text-blue-400 text-sm">(Optional)</span></h3>
+                <p class="text-gray-400 text-xs mb-6">Leave blank to automatically use Vesper's default enterprise connections.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-black/40 p-5 rounded-2xl border border-white/5">
+                        <label class="block text-xs font-semibold tracking-widest text-gray-400 mb-3 uppercase"><i class="fa-solid fa-brain mr-1"></i> AI Brain Provider</label>
+                        <select id="api-provider" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-blue-500 mb-3 text-sm appearance-none">
+                            <option value="groq">Groq (Default)</option>
+                            <option value="google">Google Gemini</option>
+                            <option value="openai">OpenAI</option>
+                        </select>
+                        <input type="password" id="api-key" placeholder="API Key (Optional)" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-blue-500 text-sm font-mono">
+                    </div>
+
+                    <div class="bg-black/40 p-5 rounded-2xl border border-white/5">
+                        <label class="block text-xs font-semibold tracking-widest text-gray-400 mb-3 uppercase"><i class="fa-solid fa-microphone-lines mr-1"></i> Voice Engine Setup</label>
+                        <select id="voice-engine-select" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-blue-500 mb-3 text-sm appearance-none">
+                            <option value="native">Native Browser Voice (Fastest)</option>
+                            <option value="kokoro">Kokoro ONNX (High Quality, 80MB Download)</option>
+                        </select>
+                        <div class="flex items-center gap-3 py-3 px-4 rounded-xl border border-blue-500/30 bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-pink-500/10">
+                            <span class="relative flex h-2.5 w-2.5">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500"></span>
+                            </span>
+                            <span class="text-[10px] font-bold tracking-widest text-white uppercase leading-tight">
+                                <i class="fa-solid fa-bolt text-yellow-300 mr-1"></i>
+                                Optimizing Engine For Speed
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full grid grid-cols-2 gap-6">
+                <button onclick="exportData()" class="interactive-btn glass p-8 rounded-2xl hover:bg-white/5 transition-all text-center group border border-white/5">
+                    <i class="fa-solid fa-download text-2xl text-gray-400 group-hover:text-blue-400 mb-3 transition-colors"></i>
+                    <h4 class="font-bold text-sm text-white uppercase tracking-wider mb-1">Export Data</h4>
+                    <p class="text-[10px] text-gray-500">Save transcript to laptop</p>
+                </button>
+                <button onclick="document.getElementById('import-file').click()" class="interactive-btn glass p-8 rounded-2xl hover:bg-white/5 transition-all text-center group border border-white/5">
+                    <i class="fa-solid fa-upload text-2xl text-gray-400 group-hover:text-purple-400 mb-3 transition-colors"></i>
+                    <h4 class="font-bold text-sm text-white uppercase tracking-wider mb-1">Import Data</h4>
+                    <p class="text-[10px] text-gray-500">Load history from laptop</p>
+                </button>
+                <input type="file" id="import-file" class="hidden" accept=".json" onchange="importData(event)">
+            </div>
+        </section>
+    </main>
+
+    <footer class="relative z-20 glass border-t border-white/10 py-8">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex items-center gap-4">
+                <span class="brand-font font-bold text-sm tracking-widest text-gray-500 hover:text-white transition-colors">VESPER<span class="text-blue-600 ml-1">AI</span></span>
+                <div class="text-xs font-medium tracking-widest text-gray-500 uppercase">
+                    MADE BY <span class="text-white font-bold brand-font text-sm">MAVIHS</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-6 md:gap-8 flex-wrap justify-center">
+                <button onclick="openReportModal()" class="interactive-btn text-xs text-gray-400 hover:text-white transition-colors flex items-center gap-2">
+                    <i class="fa-solid fa-flag"></i> Report an Issue
+                </button>
+                <div class="flex items-center gap-3 text-[10px] text-gray-500 bg-white/5 px-4 py-2 rounded-full border border-white/10 uppercase tracking-widest">
+                    <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+                    Live Visitors <span class="text-white font-bold ml-1 text-sm" id="visitor-count">Live</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Report Modal -->
+    <div id="report-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[300] hidden flex items-center justify-center opacity-0 transition-opacity duration-300">
+        <div id="report-box" class="glass p-8 rounded-2xl max-w-lg w-full mx-4 border border-white/10 relative overflow-hidden transform scale-95 transition-transform duration-300">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500"></div>
+            <button onclick="closeReportModal()" class="interactive-btn absolute top-4 right-4 w-9 h-9 rounded-full glass flex items-center justify-center text-gray-400 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600/60 to-purple-600/60 flex items-center justify-center border border-white/10">
+                    <i class="fa-solid fa-flag text-white text-sm"></i>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold brand-font text-white">Report an Issue</h3>
+                    <p class="text-[11px] text-gray-400 uppercase tracking-widest">Direct line to the creator</p>
+                </div>
+            </div>
+            <p class="text-xs text-gray-400 mb-5 leading-relaxed">Describe the bug, glitch, or feedback.</p>
+            <textarea id="report-message" rows="5" placeholder="Tell us what happened..." class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white text-sm focus:outline-none focus:border-blue-500 transition-colors resize-none custom-scrollbar mb-4"></textarea>
+            <div class="flex items-center justify-between gap-4">
+                <p id="report-status" class="text-[11px] text-gray-500 italic"></p>
+                <button onclick="submitReport()" id="report-submit-btn" class="interactive-btn bg-white text-black font-bold py-3 px-6 rounded-lg hover:bg-gray-200 transition-all tracking-widest text-xs uppercase shadow-[0_0_20px_rgba(255,255,255,0.15)] disabled:opacity-40">
+                    <i class="fa-solid fa-paper-plane mr-1"></i> Send Report
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase v11 Modular SDK (Required for stable environment integration) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, getDocs, onSnapshot, increment, serverTimestamp, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Handle environment variables safely
+        const fbConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "AIzaSyAY2Gc9BdTRGkYRJZ62c0hwWVhwRaQr-rw",
+            authDomain: "vesper-ai-c51e5.firebaseapp.com",
+            projectId: "vesper-ai-c51e5",
+            storageBucket: "vesper-ai-c51e5.firebasestorage.app",
+            messagingSenderId: "819950903881",
+            appId: "1:819950903881:web:7af718bd35bd8b60cfd598",
+            measurementId: "G-YRN8D0NKC4"
+        };
+        const app_id = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        const app = initializeApp(fbConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        // Expose DB for tracking scripts to use globally
+        window.fbDb = db;
+        window.fbAppId = app_id;
+        window.fbDoc = doc;
+        window.fbSetDoc = setDoc;
+        window.fbCollection = collection;
+        window.fbGetDocs = getDocs;
+        window.fbOnSnapshot = onSnapshot;
+        window.fbIncrement = increment;
+        window.fbServerTimestamp = serverTimestamp;
+        window.fbAddDoc = addDoc;
+
+        // RULE 3: Auth Before Queries.
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+
+        initAuth().then(() => {
+            // Wait for auth before starting any snapshot listeners or sets
+            if(window.initFirebaseGlobalTracking) window.initFirebaseGlobalTracking();
+        }).catch(err => console.error("Firebase Auth Error:", err));
+        
+        onAuthStateChanged(auth, user => { window.currentUser = user; });
+    </script>
+
+    <script>
+        // --- Core Variables ---
+        let chatHistory = [];
+        let vidActive = false;
+        let currentVideoStream = null;
+        let currentAudioStream = null; 
+        let isSystemOnline = false;
+        let totalInteractions = 0;
+        let currentSystemState = 'idle';
+
+        // Facial emotion tracking
+        let faceApiReady = false;
+        let faceDetectionInterval = null;
+        let currentEmotion = 'neutral';
+        let currentEmotionScore = 0;
+        let strongEmotionStart = 0;
+        let lastAutonomousTrigger = 0;
+
+        // Session / uptime tracking
+        const sessionStart = Date.now();
+        let lastActivityTs = Date.now();
+        
+        // VAD & Recording Variables
+        let isRecording = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let audioContext, analyser, microphoneNode, vadIntervalId;
+        let isSpeaking = false;
+        let silenceTimer = null;
+        let globalAudio = new Audio(); 
+        
+        // Kokoro TTS
+        let kokoroTTS = null;
+        let kokoroLoadingPromise = null;
+        let kokoroObjectUrl = null;
+        
+        // Hardcoded Fallback Keys
+        const fallbackGroqKey = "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";
+
+        // --- Basic UI Engines ---
+        const uiAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playClickSound() {
+            if (uiAudioCtx.state === 'suspended') uiAudioCtx.resume();
+            const osc = uiAudioCtx.createOscillator();
+            const gain = uiAudioCtx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(900, uiAudioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(300, uiAudioCtx.currentTime + 0.05);
+            gain.gain.setValueAtTime(0.03, uiAudioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, uiAudioCtx.currentTime + 0.05);
+            osc.connect(gain); gain.connect(uiAudioCtx.destination);
+            osc.start(); osc.stop(uiAudioCtx.currentTime + 0.05);
+        }
+        document.querySelectorAll('.interactive-btn, input[type="range"]').forEach(el => el.addEventListener('click', playClickSound));
+
+        const cursor = document.getElementById('custom-cursor');
+        const cursorFollower = document.getElementById('custom-cursor-follower');
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px'; cursor.style.top = e.clientY + 'px';
+            setTimeout(() => { cursorFollower.style.left = e.clientX + 'px'; cursorFollower.style.top = e.clientY + 'px'; }, 50);
+        });
+
+        const revealElements = document.querySelectorAll('.reveal');
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('active'); });
+        }, { threshold: 0.15, rootMargin: "0px 0px -50px 0px" });
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        function acceptTerms() {
+            playClickSound();
+            document.getElementById('privacy-box').style.transform = 'scale(0.9)';
+            document.getElementById('privacy-box').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('privacy-modal').classList.add('hidden');
+                localStorage.setItem('vesper_accepted', 'true');
+                revealElements.forEach(el => { if(el.getBoundingClientRect().top < window.innerHeight) el.classList.add('active'); });
+                
+                // Pre-load Face Models in background to save time later
+                preloadFaceModels();
+            }, 400);
+        }
+
+        window.onload = () => {
+            if (!localStorage.getItem('vesper_accepted')) {
+                document.getElementById('privacy-modal').classList.remove('hidden');
+            } else {
+                setTimeout(() => { revealElements.forEach(el => { if(el.getBoundingClientRect().top < window.innerHeight) el.classList.add('active'); }); }, 100);
+                preloadFaceModels();
+            }
+            startUptimeAndSessionTimers();
+            logActivity('Session started');
+            setSystemState('idle');
+        }
+
+        function updateName() {
+            document.getElementById('display-name').innerText = document.getElementById('ai-name-input').value || 'Vesper';
+        }
+
+        function toggleStatus(forceOnline = null) {
+            if (forceOnline === false) return setSystemState('idle');
+            if (forceOnline === true) return setSystemState('listening');
+            if (!isRecording) setSystemState('idle');
+        }
+
+        function setSystemState(state) {
+            const btn = document.getElementById('status-btn');
+            const dot = document.getElementById('status-dot');
+            const text = document.getElementById('status-text');
+            const map = {
+                idle:       { pill: 'bg-gray-500/20 text-gray-300 border-gray-500/30',   dot: 'bg-gray-400',   label: 'Idle',       pulse: false },
+                listening:  { pill: 'bg-green-500/20 text-green-300 border-green-500/30', dot: 'bg-green-400',  label: 'Listening',  pulse: true  },
+                processing: { pill: 'bg-blue-500/20 text-blue-300 border-blue-500/30',   dot: 'bg-blue-400',   label: 'Processing', pulse: true  },
+                speaking:   { pill: 'bg-purple-500/20 text-purple-300 border-purple-500/30', dot: 'bg-purple-400', label: 'Speaking',   pulse: true  },
+            };
+            const s = map[state] || map.idle;
+            btn.className = `interactive-btn px-4 py-1.5 rounded-full text-[10px] font-bold ${s.pill} border flex items-center gap-2 uppercase transition-all duration-300`;
+            dot.className = `w-2 h-2 rounded-full ${s.dot}${s.pulse ? ' animate-pulse' : ''}`;
+            text.innerText = s.label;
+            isSystemOnline = (state !== 'idle');
+            currentSystemState = state;
+        }
+
+        function updateCreatorDashboard(userText, mode) {
+            totalInteractions++;
+            incrementGlobalInteractions();
+            logActivity(`Chat sent (${mode}): "${userText.substring(0, 40)}${userText.length > 40 ? '…' : ''}"`);
+        }
+
+        let logoClicks = 0; let clickTimer;
+        function triggerEasterEgg() {
+            logoClicks++; clearTimeout(clickTimer);
+            if (logoClicks >= 5) {
+                document.getElementById('admin-modal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('admin-modal').style.opacity = '1', 50);
+                logoClicks = 0;
+            } else clickTimer = setTimeout(() => logoClicks = 0, 1500);
+        }
+        function closeAdmin() {
+            document.getElementById('admin-modal').style.opacity = '0';
+            setTimeout(() => document.getElementById('admin-modal').classList.add('hidden'), 300);
+            document.getElementById('admin-error').classList.add('hidden');
+        }
+        function verifyAdmin() {
+            if (document.getElementById('admin-pass').value === 'Wish-1.') {
+                closeAdmin();
+                document.getElementById('creator-badge').classList.remove('hidden');
+                document.getElementById('creator-dashboard').classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                openCreatorVault();
+            } else document.getElementById('admin-error').classList.remove('hidden');
+        }
+
+        function exportData() {
+            playClickSound();
+            if(chatHistory.length === 0) return appendMessage('system', 'No data to export.');
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(JSON.stringify(chatHistory, null, 2));
+            const a = document.createElement('a'); a.href = dataUri; a.download = 'Vesper_Memory.json'; a.click();
+            appendMessage('system', 'Memory exported.');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    chatHistory = parsed.map(m => {
+                        if (m && typeof m === 'object' && 'content' in m) return { role: m.role, content: String(m.content) };
+                        if (m && m.parts && m.parts[0]) return { role: m.role === 'model' ? 'assistant' : 'user', content: m.parts[0].text || '' };
+                        return null;
+                    }).filter(Boolean);
+                    document.getElementById('chat-container-hub').innerHTML = ''; 
+                    chatHistory.forEach(msg => appendMessage(msg.role === 'assistant' ? 'model' : msg.role, msg.content));
+                    appendMessage('system', 'Memory imported.');
+                } catch(err) { appendMessage('system', 'File corrupted.'); }
+            };
+            reader.readAsText(file);
+        }
+
+        function handleAuraUpload(event) {
+            const file = event.target.files[0]; if (!file) return;
+            playClickSound();
+            const reader = new FileReader();
+            reader.onload = e => {
+                const imgData = e.target.result;
+                document.getElementById('aura-preview').src = imgData;
+                document.getElementById('aura-preview').classList.remove('hidden');
+                document.getElementById('aura-text').style.opacity = '0.2';
+                if(document.getElementById('hub-avatar')) document.getElementById('hub-avatar').src = imgData;
+                appendMessage('system', 'Custom Aura applied.');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function toggleVid() {
+            playClickSound();
+            const videoEl = document.getElementById('user-video-feed');
+            const btn = document.getElementById('btn-vid');
+            const icon = document.getElementById('icon-vid');
+            
+            if (!vidActive) {
+                try {
+                    currentVideoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    videoEl.srcObject = currentVideoStream;
+                    videoEl.classList.remove('hidden');
+                    document.getElementById('vision-indicator').classList.remove('hidden');
+                    vidActive = true;
+                    icon.classList.replace('text-gray-300', 'text-blue-400');
+                    btn.classList.add('bg-blue-500/20', 'border', 'border-blue-500/30');
+                    appendMessage('system', 'Video active. Facial Recognition online.');
+                    logActivity('User turned camera ON');
+                    startFacialEmotionDetection();
+                } catch (err) { 
+                    console.error("Camera Error:", err);
+                    let reason = 'Webcam access denied.';
+                    if (err.name === 'NotAllowedError') reason = 'Camera blocked by browser preview rules.';
+                    if (err.name === 'NotFoundError') reason = 'No camera found on this device.';
+                    if (err.name === 'NotReadableError' || err.message.includes('Could not start')) reason = 'Camera is in use by another app.';
+                    appendMessage('system', reason); 
+                }
+            } else {
+                if (currentVideoStream) {
+                    currentVideoStream.getTracks().forEach(track => track.stop());
+                    currentVideoStream = null;
+                }
+                if (videoEl.srcObject) {
+                    videoEl.srcObject.getTracks().forEach(track => track.stop());
+                    videoEl.srcObject = null;
+                    videoEl.load(); 
+                }
+                videoEl.classList.add('hidden');
+                document.getElementById('vision-indicator').classList.add('hidden');
+                vidActive = false;
+                icon.classList.replace('text-blue-400', 'text-gray-300');
+                btn.classList.remove('bg-blue-500/20', 'border', 'border-blue-500/30');
+                appendMessage('system', 'Video disconnected.');
+                stopFacialEmotionDetection();
+                logActivity('User turned camera OFF');
+            }
+        }
+
+        async function toggleMic() {
+            playClickSound();
+            if (!isRecording) {
+                try {
+                    currentAudioStream = await navigator.mediaDevices.getUserMedia({ 
+                        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } 
+                    });
+                    isRecording = true;
+                    document.getElementById('btn-mic').classList.add('bg-blue-500/20', 'border', 'border-blue-500/30');
+                    document.getElementById('icon-mic').classList.replace('fa-microphone', 'fa-microphone-lines');
+                    document.getElementById('icon-mic').classList.replace('text-gray-300', 'text-blue-400');
+                    appendMessage('system', 'Hands-free VAD mode ACTIVE. Just speak normally.');
+                    logActivity('User toggled mic ON');
+                    setSystemState('listening');
+                    startVADEngine(currentAudioStream);
+                } catch(err) { 
+                    console.error("Microphone Error:", err);
+                    appendMessage('system', 'Mic access denied or locked by Windows OS.'); 
+                }
+            } else {
+                stopMicUI();
+                logActivity('User toggled mic OFF');
+            }
+        }
+
+        function stopMicUI() {
+            isRecording = false;
+            isSpeaking = false;
+            clearTimeout(silenceTimer);
+            if (vadIntervalId) { clearInterval(vadIntervalId); vadIntervalId = null; }
+            
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.onstop = null; 
+                mediaRecorder.stop();
+            }
+            if (microphoneNode && microphoneNode.mediaStream) {
+                microphoneNode.mediaStream.getTracks().forEach(t => t.stop());
+            }
+            if (currentAudioStream) {
+                currentAudioStream.getTracks().forEach(t => t.stop());
+                currentAudioStream = null;
+            }
+            
+            document.getElementById('btn-mic').classList.remove('bg-blue-500/20', 'border', 'border-blue-500/30', 'bg-green-500/40');
+            document.getElementById('icon-mic').classList.replace('fa-microphone-lines', 'fa-microphone');
+            document.getElementById('icon-mic').classList.replace('text-blue-400', 'text-gray-300');
+            document.getElementById('hub-status-text').innerText = "Awaiting audio/video input...";
+            setSystemState('idle');
+        }
+
+        function captureFacialFrame() {
+            if (!vidActive) return null;
+            const video = document.getElementById('user-video-feed');
+            const canvas = document.getElementById('vision-canvas');
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            video.classList.add('flash-capture');
+            setTimeout(() => video.classList.remove('flash-capture'), 500);
+            
+            return canvas.toDataURL('image/jpeg', 0.5);
+        }
+
+        function startVADEngine(stream) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = 512;
+            analyser.smoothingTimeConstant = 0.2;
+            microphoneNode = audioContext.createMediaStreamSource(stream);
+            microphoneNode.connect(analyser);
+
+            startNewRecordingCycle(stream);
+
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            
+            // Replaced heavy requestAnimationFrame with a lighter setInterval (10 times a sec is enough for VAD)
+            vadIntervalId = setInterval(() => {
+                if(!isRecording) return; 
+                
+                if (!globalAudio.paused && globalAudio.currentTime > 0) return; // Do not listen while AI speaks
+
+                analyser.getByteFrequencyData(dataArray);
+                let sum = 0;
+                for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                let average = sum / dataArray.length;
+
+                if (average > 15) {
+                    if (!isSpeaking) {
+                        isSpeaking = true;
+                        document.getElementById('hub-status-text').innerText = "Listening...";
+                        document.getElementById('btn-mic').classList.add('bg-green-500/40');
+                        setSystemState('listening');
+                        lastActivityTs = Date.now();
+                    }
+                    if(silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+                } else {
+                    if (isSpeaking && !silenceTimer) {
+                        silenceTimer = setTimeout(() => {
+                            isSpeaking = false;
+                            document.getElementById('hub-status-text').innerText = "Transcribing voice...";
+                            document.getElementById('btn-mic').classList.remove('bg-green-500/40');
+                            setSystemState('processing');
+                            if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+                            silenceTimer = null;
+                        }, 1500); 
+                    }
+                }
+            }, 100);
+        }
+
+        function startNewRecordingCycle(stream) {
+            if (!isRecording) return;
+            audioChunks = [];
+            mediaRecorder = new MediaRecorder(stream);
+            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+            
+            mediaRecorder.onstop = async () => {
+                if (!isRecording) return; 
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                
+                setSystemState('processing');
+                const transcribedText = await transcribeWithGroq(audioBlob);
+                
+                if (!isRecording) return; 
+
+                if (transcribedText && transcribedText.length > 3 && !transcribedText.includes('[BLANK_AUDIO]')) {
+                    document.getElementById('chat-input-hub').value = transcribedText;
+                    await handleChat(); 
+                } else {
+                    document.getElementById('hub-status-text').innerText = "Awaiting voice...";
+                    setSystemState('listening');
+                    if (currentAudioStream && currentAudioStream.active) {
+                        startNewRecordingCycle(currentAudioStream);
+                    } else {
+                        stopMicUI();
+                    }
+                }
+            };
+            mediaRecorder.start();
+        }
+
+        function endCall() {
+            playClickSound();
+            stopMicUI();
+            
+            if(vidActive) {
+                const videoEl = document.getElementById('user-video-feed');
+                if (currentVideoStream) {
+                    currentVideoStream.getTracks().forEach(t => t.stop());
+                    currentVideoStream = null;
+                }
+                if (videoEl.srcObject) {
+                    videoEl.srcObject.getTracks().forEach(t => t.stop());
+                    videoEl.srcObject = null;
+                    videoEl.load();
+                }
+                videoEl.classList.add('hidden');
+                document.getElementById('vision-indicator').classList.add('hidden');
+                vidActive = false;
+                document.getElementById('icon-vid').classList.replace('text-blue-400', 'text-gray-300');
+                document.getElementById('btn-vid').classList.remove('bg-blue-500/20', 'border', 'border-blue-500/30');
+                stopFacialEmotionDetection();
+            }
+
+            globalAudio.pause(); globalAudio.currentTime = 0;
+            if (kokoroObjectUrl) {
+                URL.revokeObjectURL(kokoroObjectUrl);
+                kokoroObjectUrl = null;
+            }
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            appendMessage('system', 'Session ended securely. Hardware terminated.');
+            logActivity('User ended the call');
+            setSystemState('idle');
+        }
+
+        async function fetchWithRetry(url, options, retries = 2) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const r = await fetch(url, options);
+                    if(!r.ok && i < retries - 1) throw new Error(r.status);
+                    return r;
+                } catch(e) { if(i===retries-1) throw e; await new Promise(r => setTimeout(r, 1000)); }
+            }
+        }
+
+        async function transcribeWithGroq(audioBlob) {
+            let apiKey = document.getElementById('api-key').value.trim() || fallbackGroqKey;
+            const formData = new FormData();
+            formData.append('file', audioBlob, 'audio.webm');
+            formData.append('model', 'whisper-large-v3');
+            try {
+                const res = await fetchWithRetry('https://api.groq.com/openai/v1/audio/transcriptions', {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${apiKey}` }, body: formData
+                });
+                const data = await res.json();
+                return data.text ? data.text.trim() : "";
+            } catch (err) {
+                if (!document.getElementById('hub-status-text').innerText.includes("Simulated")) {
+                    appendMessage('system', 'Whisper Error: ' + err.message);
+                }
+                return "";
+            }
+        }
+
+        function appendMessage(role, text, isTyping = false) {
+            const container = document.getElementById('chat-container-hub');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `flex flex-col gap-1 ${role === 'user' ? 'items-end' : 'items-start'}`;
+            const id = 'msg-' + Date.now(); msgDiv.id = id;
+            let label = role === 'user' ? 'You' : (role === 'system' ? 'System' : (document.getElementById('ai-name-input').value || 'Vesper'));
+            let bgClass = role === 'user' ? 'bg-blue-900/20 border-blue-500/30 text-blue-100' : (role === 'system' ? 'bg-red-900/20 border-red-500/30 text-red-300' : 'bg-white/5 border-white/5 text-gray-300');
+            msgDiv.innerHTML = `<span class="text-[10px] text-gray-500 uppercase tracking-widest">${label}</span>
+                                <p class="${bgClass} p-3 rounded-lg border max-w-[85%] text-sm leading-relaxed ${isTyping ? 'animate-pulse text-gray-500' : ''}">${text}</p>`;
+            container.appendChild(msgDiv);
+            container.scrollTop = container.scrollHeight;
+            return id;
+        }
+
+        async function handleChat() {
+            const input = document.getElementById('chat-input-hub');
+            const text = input.value.trim(); if (!text) return;
+            input.value = '';
+            const base64Image = vidActive ? captureFacialFrame() : null;
+            await executeChatLogic({ userText: text, imageDataUrl: base64Image });
+        }
+
+        async function executeChatLogic({ userText, imageDataUrl = null, systemExtra = '', silent = false }) {
+            const apiKey   = document.getElementById('api-key').value.trim() || fallbackGroqKey;
+            const provider = document.getElementById('api-provider').value || 'groq';
+
+            setSystemState('processing');
+            document.getElementById('hub-status-text').innerText = "Vesper is thinking...";
+            lastActivityTs = Date.now();
+
+            if (!silent) {
+                updateCreatorDashboard(userText, provider.toUpperCase());
+                appendMessage('user', userText);
+            } else {
+                incrementGlobalInteractions();
+                logActivity(`Autonomous chat (${provider.toUpperCase()}): ${userText}`);
+            }
+
+            const typingId = appendMessage('model', '...', true);
+            const aiName  = document.getElementById('ai-name-input').value || 'Vesper';
+            const empathy = document.getElementById('empathy-slider').value;
+
+            const emotionLine = (vidActive && currentEmotion && currentEmotion !== 'neutral')
+                ? `\n5. The user's current facial expression is "${currentEmotion}" (confidence ${(currentEmotionScore*100).toFixed(0)}%). Acknowledge this naturally if it feels right, without being clinical.`
+                : '';
+
+            const sysPrompt = `You are ${aiName}, a highly empathetic, real human companion. Empathy level: ${empathy}/100.
+CRITICAL RULES:
+1. You are speaking out loud on a live voice call. Speak EXACTLY like a real person.
+2. ABSOLUTELY NO FORMATTING. No asterisks, no bold, no bullet points, no emojis.
+3. Keep it brief. 1 to 2 short sentences maximum. Never monologue.
+4. If the user provides an image, it is a live snapshot of their face right now. Read their expression and incorporate it naturally into your reply.${emotionLine}${systemExtra ? '\n' + systemExtra : ''}`;
+
+            try {
+                let modelText = "";
+
+                if (provider === 'google') {
+                    const contents = chatHistory.map(m => ({
+                        role: m.role === 'assistant' ? 'model' : 'user',
+                        parts: [{ text: m.content }]
+                    }));
+                    const currentParts = [{ text: userText }];
+                    if (imageDataUrl) {
+                        currentParts.push({ inlineData: { mimeType: "image/jpeg", data: imageDataUrl.split(',')[1] } });
+                    }
+                    contents.push({ role: 'user', parts: currentParts });
+
+                    const payload = { contents, systemInstruction: { parts: [{ text: sysPrompt }] } };
+                    const res = await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    modelText = data.candidates?.[0]?.content?.parts?.[0]?.text || "I'm lost.";
+                }
+                else if (provider === 'openai' || provider === 'groq') {
+                    const sanitizedHistory = chatHistory.map(m => ({
+                        role: m.role,
+                        content: typeof m.content === 'string'
+                            ? m.content
+                            : (Array.isArray(m.content)
+                                ? (m.content.find(p => p.type === 'text')?.text || '')
+                                : String(m.content ?? ''))
+                    }));
+
+                    const formattedContent = imageDataUrl
+                        ? [
+                            { type: 'text',      text: userText },
+                            { type: 'image_url', image_url: { url: imageDataUrl } }
+                          ]
+                        : userText;
+
+                    const messages = [
+                        { role: 'system', content: sysPrompt },
+                        ...sanitizedHistory,
+                        { role: 'user', content: formattedContent }
+                    ];
+
+                    const endpoint  = provider === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
+                    let modelName   = provider === 'groq' ? 'llama-3.1-8b-instant' : 'gpt-4o-mini';
+                    if (imageDataUrl && provider === 'groq') modelName = 'meta-llama/llama-4-scout-17b-16e-instruct';
+
+                    const res = await fetchWithRetry(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+                        body: JSON.stringify({ model: modelName, messages })
+                    });
+                    const data = await res.json();
+                    modelText = data.choices?.[0]?.message?.content || "I'm lost.";
+                }
+
+                document.getElementById(typingId).remove();
+                appendMessage('model', modelText);
+
+                chatHistory.push({ role: 'user',      content: userText });
+                chatHistory.push({ role: 'assistant', content: modelText });
+
+                await speakText(modelText);
+
+            } catch (err) {
+                document.getElementById(typingId).remove();
+                appendMessage('system', 'Connection disrupted.');
+                document.getElementById('hub-status-text').innerText = "Awaiting voice...";
+                if (isRecording) {
+                    setSystemState('listening');
+                    if (currentAudioStream && currentAudioStream.active) {
+                        startNewRecordingCycle(currentAudioStream);
+                    } else {
+                        stopMicUI();
+                    }
+                } else {
+                    setSystemState('idle');
+                }
+            }
+        }
+
+        function resetLoopToIdle() {
+            if (document.getElementById('hub-status-text').innerText.includes("Simulated")) {
+                document.getElementById('hub-status-text').innerText = "Simulated Mic (Text chat active)...";
+            } else {
+                document.getElementById('hub-status-text').innerText = "Awaiting voice...";
+            }
+            if (isRecording) {
+                setSystemState('listening');
+                const micStream = microphoneNode && microphoneNode.mediaStream ? microphoneNode.mediaStream : null;
+                if (micStream) startNewRecordingCycle(micStream);
+            } else {
+                setSystemState('idle');
+            }
+        }
+
+        function showVoiceStatus(message, kind = 'info') {
+            const status = document.getElementById('hub-status-text');
+            if (status) status.innerText = message;
+            console[kind === 'error' ? 'error' : 'log']('[TTS]', message);
+        }
+
+        // Reduced Kokoro Reliance for Speed
+        async function getKokoroTTS() {
+            if (kokoroTTS) return kokoroTTS;
+            if (kokoroLoadingPromise) return kokoroLoadingPromise;
+
+            kokoroLoadingPromise = (async () => {
+                showVoiceStatus('Kokoro: starting massive model download (~80MB)...');
+                setSystemState('processing');
+
+                const module = await import('https://esm.sh/kokoro-js@1.2.1?bundle');
+                const KokoroTTS = module.KokoroTTS;
+                if (!KokoroTTS) throw new Error('KokoroTTS export was not found');
+
+                let lastShown = -1;
+                kokoroTTS = await KokoroTTS.from_pretrained(
+                    'onnx-community/Kokoro-82M-v1.0-ONNX',
+                    {
+                        dtype: 'q8',
+                        device: 'wasm',
+                        progress_callback: (p) => {
+                            if (!p) return;
+                            if (p.status === 'progress' && Number.isFinite(p.progress)) {
+                                const pct = Math.max(0, Math.min(100, Math.round(p.progress)));
+                                if (pct !== lastShown) {
+                                    lastShown = pct;
+                                    showVoiceStatus(`Downloading Voice Model: ${pct}%`);
+                                }
+                            } else if (p.status === 'ready') {
+                                showVoiceStatus('Voice model ready.');
+                            }
+                        }
+                    }
+                );
+                return kokoroTTS;
+            })();
+
+            try {
+                return await kokoroLoadingPromise;
+            } catch (error) {
+                kokoroLoadingPromise = null;
+                kokoroTTS = null;
+                throw error;
+            }
+        }
+
+        function getKokoroVoice() {
+            const identity = document.getElementById('voice-identity')?.value || 'female';
+            const tone = document.getElementById('voice-tone')?.value || 'calm';
+
+            if (identity === 'male') {
+                if (tone === 'energetic') return 'am_michael';
+                if (tone === 'professional') return 'am_adam';
+                return 'am_echo';
+            }
+            if (tone === 'energetic') return 'af_bella';
+            if (tone === 'professional') return 'af_sky';
+            return 'af_heart';
+        }
+
+        async function speakText(text) {
+            const engine = document.getElementById('voice-engine-select').value;
+
+            if (engine === 'native') {
+                fallbackTTS(text);
+                return;
+            }
+
+            // If Kokoro
+            showVoiceStatus('Preparing Kokoro Voice...');
+            setSystemState('processing');
+
+            try {
+                const tts = await getKokoroTTS();
+                const voice = getKokoroVoice();
+                showVoiceStatus(`Generating AI Audio...`);
+
+                const audio = await tts.generate(text, { voice });
+                if (!audio || typeof audio.toBlob !== 'function') {
+                    throw new Error('Kokoro returned an invalid audio object');
+                }
+
+                const blob = audio.toBlob();
+                if (kokoroObjectUrl) URL.revokeObjectURL(kokoroObjectUrl);
+                kokoroObjectUrl = URL.createObjectURL(blob);
+
+                globalAudio.pause();
+                globalAudio.currentTime = 0;
+                globalAudio.src = kokoroObjectUrl;
+                globalAudio.onended = () => {
+                    if (kokoroObjectUrl) URL.revokeObjectURL(kokoroObjectUrl);
+                    kokoroObjectUrl = null;
+                    resetLoopToIdle();
+                };
+                globalAudio.onerror = () => {
+                    fallbackTTS(text);
+                };
+
+                showVoiceStatus('Vesper is speaking...');
+                setSystemState('speaking');
+                await globalAudio.play();
+            } catch (err) {
+                console.error('Kokoro error:', err);
+                appendMessage('system', `High-quality voice failed/slow. Falling back to native.`);
+                fallbackTTS(text);
+            }
+        }
+
+        function fallbackTTS(text) {
+            if (!('speechSynthesis' in window)) { resetLoopToIdle(); return; }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            applyVoiceProfile(utterance);
+            setSystemState('speaking');
+            utterance.onend = resetLoopToIdle;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function applyVoiceProfile(utterance) {
+            const identityEl = document.getElementById('voice-identity');
+            const toneEl = document.getElementById('voice-tone');
+            const identity = identityEl ? identityEl.value : 'female';
+            const tone = toneEl ? toneEl.value : 'calm';
+
+            const voices = window.speechSynthesis.getVoices() || [];
+            const femaleHints = ['samantha', 'jenny', 'aria', 'zira', 'karen', 'victoria', 'tessa', 'moira', 'susan', 'female', 'google uk english female', 'google us english'];
+            const maleHints   = ['daniel', 'alex', 'fred', 'oliver', 'guy', 'ryan', 'tom', 'male', 'google uk english male'];
+            const hints = identity === 'male' ? maleHints : femaleHints;
+
+            const englishVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('en'));
+            const pool = englishVoices.length ? englishVoices : voices;
+
+            let picked = pool.find(v => hints.some(h => v.name.toLowerCase().includes(h)));
+            if (!picked) picked = pool.find(v => !/microsoft david/i.test(v.name)) || pool[0];
+            if (picked) utterance.voice = picked;
+
+            if (tone === 'calm')          { utterance.rate = 0.92; utterance.pitch = identity === 'male' ? 0.85 : 1.05; utterance.volume = 1; }
+            else if (tone === 'energetic'){ utterance.rate = 1.15; utterance.pitch = identity === 'male' ? 1.05 : 1.25; utterance.volume = 1; }
+            else /* professional */       { utterance.rate = 1.0;  utterance.pitch = identity === 'male' ? 0.95 : 1.0;  utterance.volume = 1; }
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.getVoices();
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        // =========================================================
+        //  FIREBASE REWRITE TO FIX RULE VIOLATIONS
+        // =========================================================
+
+        function logActivity(text) {
+            const feed = document.getElementById('creator-activity');
+            if (!feed) return;
+            if (feed.innerHTML.includes('Awaiting user activity')) feed.innerHTML = '';
+            const line = document.createElement('div');
+            const t = new Date();
+            const stamp = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+            line.className = 'flex gap-2 border-b border-white/5 pb-1';
+            line.innerHTML = `<span class="text-gray-600">[${stamp}]</span><span class="text-gray-300">${text}</span>`;
+            feed.prepend(line);
+            while (feed.children.length > 200) feed.removeChild(feed.lastChild);
+        }
+
+        let vaultOpenStart = 0;
+        let vaultTickInterval = null;
+        let vaultAvgInterval  = null;
+        let reportsUnsubscribe = null;
+
+        const fmtHMS = (ms) => {
+            const s = Math.max(0, Math.floor(ms / 1000));
+            const h = String(Math.floor(s / 3600)).padStart(2, '0');
+            const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+            const sec = String(s % 60).padStart(2, '0');
+            return `${h}:${m}:${sec}`;
+        };
+
+        function openCreatorVault() {
+            vaultOpenStart = Date.now();
+            if (vaultTickInterval) clearInterval(vaultTickInterval);
+            vaultTickInterval = setInterval(() => {
+                const el = document.getElementById('creator-uptime');
+                if (el) el.innerText = fmtHMS(Date.now() - vaultOpenStart);
+            }, 1000);
+
+            refreshVaultAnalytics();
+            if (vaultAvgInterval) clearInterval(vaultAvgInterval);
+            vaultAvgInterval = setInterval(refreshVaultAnalytics, 30000);
+
+            initReportsTracking();
+            logActivity('Creator Vault unlocked');
+        }
+
+        function initReportsTracking() {
+            if (!window.fbDb) return;
+            const reportsCol = window.fbCollection(window.fbDb, 'artifacts', window.fbAppId, 'public', 'data', 'reports');
+            
+            if (reportsUnsubscribe) reportsUnsubscribe();
+            
+            reportsUnsubscribe = window.fbOnSnapshot(reportsCol, (snap) => {
+                const feed = document.getElementById('creator-reports');
+                if (!feed) return;
+                
+                const docs = [];
+                snap.forEach(d => docs.push(d.data()));
+                
+                if (docs.length === 0) {
+                    feed.innerHTML = '<div class="text-gray-500 italic text-center mt-4">No reports submitted yet.</div>';
+                    return;
+                }
+                
+                // Sort descending by timestamp in memory to satisfy Firebase index rules
+                docs.sort((a,b) => (b.timestamp?.toMillis() || 0) - (a.timestamp?.toMillis() || 0));
+                
+                feed.innerHTML = '';
+                docs.forEach(r => {
+                    const t = r.timestamp && r.timestamp.toDate ? r.timestamp.toDate() : new Date();
+                    const stamp = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+                    const div = document.createElement('div');
+                    div.className = 'border-b border-white/5 pb-2';
+                    div.innerHTML = `<div class="text-[10px] text-gray-500 uppercase tracking-widest mb-1">${stamp}</div>
+                                     <div class="text-gray-300 text-xs leading-relaxed">${(r.message||'').replace(/</g,'&lt;')}</div>`;
+                    feed.appendChild(div);
+                });
+            }, (error) => {
+                console.error("Reports tracking error:", error);
+            });
+        }
+
+        function startUptimeAndSessionTimers() {
+            ['click', 'keydown', 'mousemove', 'touchstart'].forEach(evt => {
+                window.addEventListener(evt, () => { lastActivityTs = Date.now(); }, { passive: true });
+            });
+        }
+
+        async function refreshVaultAnalytics() {
+            if (!window.fbDb || !window.currentUser) return;
+            try {
+                // FIXED RULE 2: No Complex queries (Removed orderBy and limit from the DB query)
+                const sessionsCol = window.fbCollection(window.fbDb, 'artifacts', window.fbAppId, 'public', 'data', 'user_sessions');
+                const snap = await window.fbGetDocs(sessionsCol);
+                
+                const now  = new Date();
+                const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+                
+                let total = 0, count = 0;
+                const dayUsers = new Set();
+                
+                // Process in memory
+                const docs = [];
+                snap.forEach(d => docs.push(d.data()));
+                
+                docs.sort((a,b) => (b.timestamp?.toMillis() || 0) - (a.timestamp?.toMillis() || 0));
+                const limitedDocs = docs.slice(0, 500);
+
+                limitedDocs.forEach(d => {
+                    if (typeof d.duration === 'number') { total += d.duration; count++; }
+                    const ts = d.timestamp && d.timestamp.toDate ? d.timestamp.toDate() : null;
+                    if (ts && ts >= dayAgo && d.userId) dayUsers.add(d.userId);
+                });
+
+                const avgSec = count ? Math.round(total / count) : 0;
+                const seEl = document.getElementById('creator-session');
+                if (seEl) seEl.innerText = fmtHMS(avgSec * 1000);
+
+                const dailyEl = document.getElementById('creator-daily-users');
+                if (dailyEl) dailyEl.innerText = dayUsers.size;
+            } catch (e) {
+                console.error("Vault DB error", e);
+            }
+        }
+
+        function getOrCreateAnonymousUserId() {
+            let uid = localStorage.getItem('vesper_user_id');
+            if (!uid) {
+                uid = 'v_' + (crypto?.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+                localStorage.setItem('vesper_user_id', uid);
+            }
+            return uid;
+        }
+
+        // Called automatically after Firebase Authentication completes
+        function initFirebaseGlobalTracking() {
+            if (!window.fbDb || !window.currentUser) {
+                document.getElementById('visitor-count').innerText = 'Live';
+                return;
+            }
+            try {
+                // FIXED RULE 1: Use artifacts path for metric doc
+                const ref = window.fbDoc(window.fbDb, 'artifacts', window.fbAppId, 'public', 'data', 'metrics', 'global');
+
+                if (!sessionStorage.getItem('vesper_visitor_counted')) {
+                    window.fbSetDoc(ref, {
+                        visitors: window.fbIncrement(1),
+                        last_seen: window.fbServerTimestamp()
+                    }, { merge: true }).catch(() => {});
+                    sessionStorage.setItem('vesper_visitor_counted', '1');
+                }
+
+                initPresenceTracking();
+
+                window.fbOnSnapshot(ref, (snap) => {
+                    const data = snap.data() || {};
+                    const visitors     = data.visitors ?? 0;
+                    const liveShadows  = Math.max(0, data.live_shadows ?? 0);
+                    const interactions = data.total_interactions ?? 0;
+
+                    const footer = document.getElementById('visitor-count');
+                    const live   = document.getElementById('creator-live-users');
+                    const usage  = document.getElementById('creator-api-usage');
+                    if (footer) footer.innerText = Number(visitors).toLocaleString();
+                    if (live)   live.innerText   = Number(liveShadows).toLocaleString();
+                    if (usage)  usage.innerText  = Number(interactions).toLocaleString();
+                }, (error) => {
+                    console.error("Tracking Error:", error);
+                    document.getElementById('visitor-count').innerText = 'Live';
+                });
+            } catch (e) {
+                document.getElementById('visitor-count').innerText = 'Live';
+            }
+        }
+
+        let presenceSessionClosed = false;
+
+        function initPresenceTracking() {
+            if (!window.fbDb || !window.currentUser) return;
+            const userId = getOrCreateAnonymousUserId();
+            const ref = window.fbDoc(window.fbDb, 'artifacts', window.fbAppId, 'public', 'data', 'metrics', 'global');
+
+            window.fbSetDoc(ref, {
+                live_shadows: window.fbIncrement(1)
+            }, { merge: true }).catch(() => {});
+
+            const closeSession = () => {
+                if (presenceSessionClosed || !window.fbDb) return;
+                presenceSessionClosed = true;
+
+                const finalDuration = (Date.now() - sessionStart) / 1000;
+                try {
+                    const sessCol = window.fbCollection(window.fbDb, 'artifacts', window.fbAppId, 'public', 'data', 'user_sessions');
+                    window.fbAddDoc(sessCol, {
+                        userId,
+                        duration: finalDuration,
+                        timestamp: window.fbServerTimestamp()
+                    }).catch(() => {});
+                } catch (e) {}
+
+                try {
+                    window.fbSetDoc(ref, {
+                        live_shadows: window.fbIncrement(-1)
+                    }, { merge: true }).catch(() => {});
+                } catch (e) {}
+            };
+
+            window.addEventListener('beforeunload', closeSession);
+            window.addEventListener('pagehide', closeSession);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') closeSession();
+            });
+        }
+
+        function incrementGlobalInteractions() {
+            if (!window.fbDb || !window.currentUser) return;
+            try {
+                const ref = window.fbDoc(window.fbDb, 'artifacts', window.fbAppId, 'public', 'data', 'metrics', 'global');
+                window.fbSetDoc(ref, {
+                    total_interactions: window.fbIncrement(1),
+                    last_interaction: window.fbServerTimestamp()
+                }, { merge: true }).catch(() => {});
+            } catch (e) {}
+        }
+
+        function openReportModal() {
+            playClickSound();
+            const m = document.getElementById('report-modal');
+            const b = document.getElementById('report-box');
+            m.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                m.style.opacity = '1';
+                b.style.transform = 'scale(1)';
+            });
+            document.getElementById('report-status').innerText = '';
+            logActivity('User opened report modal');
+        }
+
+        function closeReportModal() {
+            playClickSound();
+            const m = document.getElementById('report-modal');
+            const b = document.getElementById('report-box');
+            m.style.opacity = '0';
+            b.style.transform = 'scale(0.95)';
+            setTimeout(() => m.classList.add('hidden'), 300);
+        }
+
+        async function submitReport() {
+            const btn = document.getElementById('report-submit-btn');
+            const status = document.getElementById('report-status');
+            const ta = document.getElementById('report-message');
+            const msg = ta.value.trim();
+            if (!msg) { status.innerText = 'Please type a message.'; return; }
+            btn.disabled = true;
+            status.innerText = 'Sending…';
+            try {
+                // 1. Send to Formspree for email notification
+                const formspreeRes = await fetch('https://formspree.io/f/xwvdyzop', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ message: msg, page: 'Vesper AI', userAgent: navigator.userAgent, submittedAt: new Date().toISOString() })
+                });
+                if (!formspreeRes.ok) console.warn('Formspree email failed to send', formspreeRes.status);
+
+                // 2. Save to Firestore for the Creator Vault
+                if (window.fbDb) {
+                    const reportsCol = window.fbCollection(window.fbDb, 'artifacts', window.fbAppId, 'public', 'data', 'reports');
+                    await window.fbAddDoc(reportsCol, {
+                        message: msg,
+                        userAgent: navigator.userAgent,
+                        timestamp: window.fbServerTimestamp()
+                    });
+                }
+                
+                status.innerText = 'Report sent ✓';
+                ta.value = '';
+                logActivity(`Submitted report: "${msg.substring(0, 60)}${msg.length > 60 ? '…' : ''}"`);
+                setTimeout(closeReportModal, 900);
+            } catch (err) {
+                status.innerText = 'Failed to send. Try again.';
+                console.error("Report submission error:", err);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // --- FACE API PRELOAD FIX ---
+        async function preloadFaceModels() {
+            if (typeof faceapi === 'undefined' || faceApiReady) return;
+            try {
+                const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+                await Promise.all([
+                    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+                    faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL)
+                ]);
+                faceApiReady = true;
+                console.log("Face Models Preloaded.");
+            } catch(e) {
+                console.warn("Face model preload delayed:", e);
+            }
+        }
+
+        async function startFacialEmotionDetection() {
+            if (typeof faceapi === 'undefined') {
+                appendMessage('system', 'Face-API library unavailable.');
+                return;
+            }
+            try {
+                if (!faceApiReady) await preloadFaceModels(); // Fallback if preload failed
+
+                const video = document.getElementById('user-video-feed');
+                if (faceDetectionInterval) clearInterval(faceDetectionInterval);
+                
+                // Changed from 700ms to 1000ms to ease CPU load
+                faceDetectionInterval = setInterval(async () => {
+                    if (!vidActive || video.readyState < 2) return;
+                    try {
+                        const detection = await faceapi
+                            .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 }))
+                            .withFaceExpressions();
+                        if (!detection || !detection.expressions) return;
+                        
+                        const expr = detection.expressions;
+                        const buckets = {
+                            happy:     expr.happy || 0,
+                            sad:       expr.sad || 0,
+                            angry:     expr.angry || 0,
+                            surprised: expr.surprised || 0,
+                            neutral:   (expr.neutral || 0) + (expr.fearful || 0) * 0.3 + (expr.disgusted || 0) * 0.3
+                        };
+                        let top = 'neutral', topScore = 0;
+                        for (const k in buckets) if (buckets[k] > topScore) { top = k; topScore = buckets[k]; }
+
+                        currentEmotion = top;
+                        currentEmotionScore = topScore;
+
+                        const STRONG_SCORE = 0.65;
+                        const HOLD_MS      = 3000;
+                        const autoVisionOn = vidActive;
+                        const idleAndMicOff = (currentSystemState === 'idle') && !isRecording;
+                        const strongShift  = top !== 'neutral' && topScore >= STRONG_SCORE;
+
+                        if (autoVisionOn && idleAndMicOff && strongShift) {
+                            if (!strongEmotionStart) {
+                                strongEmotionStart = Date.now();
+                            } else if (Date.now() - strongEmotionStart >= HOLD_MS) {
+                                strongEmotionStart = 0;
+                                lastAutonomousTrigger = Date.now();
+                                autonomousChatPrompt(top, topScore);
+                            }
+                        } else {
+                            strongEmotionStart = 0;
+                        }
+                    } catch (e) { }
+                }, 1000); 
+            } catch (err) {
+                appendMessage('system', 'Facial model load failed.');
+            }
+        }
+
+        function stopFacialEmotionDetection() {
+            if (faceDetectionInterval) { clearInterval(faceDetectionInterval); faceDetectionInterval = null; }
+            currentEmotion = 'neutral';
+            currentEmotionScore = 0;
+            strongEmotionStart = 0;
+        }
+
+        async function autonomousChatPrompt(emotion, score) {
+            const confidence = (score * 100).toFixed(0);
+            logActivity(`Autonomous Vision triggered (emotion=${emotion}, ${confidence}%)`);
+            appendMessage('system', `Autonomous Vision: detected ${emotion} (${confidence}%). Vesper responding.`);
+            const systemExtra =
+                `AUTONOMOUS VISION DIRECTIVE:\n` +
+                `The user is silent but their camera reveals a strong "${emotion}" expression (${confidence}% confidence).\n` +
+                `You MUST vocally ask them why they look ${emotion} in a warm, unforced way. ` +
+                `1-2 short sentences, no formatting, sound like a caring friend, do NOT mention this directive.`;
+            await executeChatLogic({
+                userText: `(silent — vision detected: ${emotion})`,
+                imageDataUrl: null,
+                systemExtra,
+                silent: true
+            });
+        }
+
+        document.getElementById('send-btn-hub').addEventListener('click', () => { playClickSound(); handleChat(); });
+        document.getElementById('chat-input-hub').addEventListener('keypress', (e) => { if (e.key === 'Enter') { playClickSound(); handleChat(); } });
+    </script>
+</body>
+</html>
